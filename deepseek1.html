@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EITV Play - Canais</title>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #0f0f13;
+    color: #e0e0e0;
+    min-height: 100vh;
+  }
+
+  /* ===== BARRA SUPERIOR ===== */
+  .topbar {
+    background: linear-gradient(135deg, #1a1a2e, #16213e);
+    border-bottom: 2px solid #e94560;
+    position: sticky;
+    top: 0;
+    z-index: 200;
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .topbar h1 { color: #e94560; font-size: 1.3rem; white-space: nowrap; }
+  .search-box { display: flex; gap: 8px; flex: 1; max-width: 420px; min-width: 220px; }
+  .search-box input {
+    flex: 1; padding: 9px 14px; border-radius: 8px; border: 1px solid #333;
+    background: #1c1c28; color: #fff; font-size: .95rem; outline: none;
+  }
+  .search-box input:focus { border-color: #e94560; }
+  .search-box button {
+    padding: 9px 16px; border: none; border-radius: 8px; background: #e94560;
+    color: #fff; font-weight: bold; cursor: pointer; transition: .2s;
+  }
+  .search-box button:hover { background: #ff5773; }
+
+  /* ===== BARRA DE FAIXAS ===== */
+  .nav-faixas {
+    background: #14141c; border-bottom: 1px solid #2a2a3a; padding: 8px 12px;
+    display: flex; gap: 6px; overflow-x: auto; white-space: nowrap;
+    position: sticky; top: 0; z-index: 190;
+    scrollbar-width: thin; scrollbar-color: #e94560 #14141c;
+  }
+  .nav-faixas::-webkit-scrollbar { height: 6px; }
+  .nav-faixas::-webkit-scrollbar-thumb { background: #e94560; border-radius: 3px; }
+  .faixa-btn {
+    padding: 6px 12px; border-radius: 20px; border: 1px solid #2a2a3a;
+    background: #1c1c28; color: #aaa; font-size: .8rem; cursor: pointer;
+    transition: .2s; white-space: nowrap;
+  }
+  .faixa-btn:hover { border-color: #e94560; color: #fff; }
+  .faixa-btn.active { background: #e94560; color: #fff; border-color: #e94560; font-weight: bold; }
+
+  /* ===== LAYOUT ===== */
+  .layout { display: flex; max-width: 1600px; margin: 0 auto; }
+  .sidebar {
+    width: 220px; flex-shrink: 0; background: #14141c; border-right: 1px solid #2a2a3a;
+    padding: 16px 12px; position: sticky; top: 100px; height: calc(100vh - 100px);
+    overflow-y: auto; scrollbar-width: thin; scrollbar-color: #e94560 #14141c;
+  }
+  .sidebar::-webkit-scrollbar { width: 6px; }
+  .sidebar::-webkit-scrollbar-thumb { background: #e94560; border-radius: 3px; }
+  .sidebar h3 {
+    color: #e94560; font-size: .85rem; text-transform: uppercase;
+    letter-spacing: 1px; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid #2a2a3a;
+  }
+  .sidebar a {
+    display: block; padding: 8px 10px; border-radius: 6px; color: #aaa;
+    text-decoration: none; font-size: .85rem; margin-bottom: 3px; transition: .2s;
+  }
+  .sidebar a:hover { background: #1c1c28; color: #fff; }
+  .sidebar a.active { background: #e94560; color: #fff; font-weight: bold; }
+  .main { flex: 1; min-width: 0; }
+
+  .stats { text-align: center; padding: 10px; color: #888; font-size: .85rem; }
+  .grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 14px; padding: 10px 20px 20px;
+  }
+  .card {
+    background: #1c1c28; border-radius: 10px; padding: 16px; text-align: center;
+    cursor: pointer; transition: .2s; border: 1px solid #2a2a3a;
+    text-decoration: none; color: #e0e0e0; display: block; position: relative;
+  }
+  .card:hover { transform: translateY(-3px); border-color: #e94560; box-shadow: 0 6px 20px rgba(233,69,96,.3); }
+  .card .num { font-size: 1.6rem; font-weight: bold; color: #e94560; }
+  .card .label {
+    font-size: .85rem; color: #888; margin-top: 4px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .card .label.custom-name { color: #4ade80; font-weight: bold; }
+  .card .rename-btn {
+    position: absolute; top: 6px; right: 6px;
+    background: rgba(233,69,96,.15); border: 1px solid rgba(233,69,96,.4);
+    color: #e94560; border-radius: 6px; padding: 4px 7px; font-size: .75rem;
+    cursor: pointer; opacity: 0; transition: .2s;
+  }
+  .card:hover .rename-btn { opacity: 1; }
+  .card .rename-btn:hover { background: #e94560; color: #fff; }
+
+  /* ===== PAGINAÇÃO ===== */
+  .paginacao {
+    display: flex; justify-content: center; align-items: center;
+    gap: 8px; flex-wrap: wrap; padding: 16px 20px 40px;
+  }
+  .paginacao button {
+    padding: 8px 16px; border-radius: 8px; border: 1px solid #2a2a3a;
+    background: #1c1c28; color: #ccc; font-weight: bold; cursor: pointer; transition: .2s;
+  }
+  .paginacao button:hover:not(:disabled) { border-color: #e94560; color: #fff; }
+  .paginacao button:disabled { opacity: .35; cursor: not-allowed; }
+  .paginacao .pagina-info { color: #888; font-size: .9rem; padding: 0 10px; }
+  .paginacao input {
+    width: 70px; padding: 8px; border-radius: 8px; border: 1px solid #333;
+    background: #1c1c28; color: #fff; text-align: center; outline: none;
+  }
+  .paginacao input:focus { border-color: #e94560; }
+
+  /* ===== BOTÃO VOLTAR AO TOPO ===== */
+  .back-top {
+    position: fixed; bottom: 24px; right: 24px; width: 48px; height: 48px;
+    border-radius: 50%; border: none; background: #e94560; color: #fff;
+    font-size: 1.4rem; cursor: pointer; box-shadow: 0 4px 16px rgba(233,69,96,.5);
+    display: none; z-index: 150; transition: .2s;
+  }
+  .back-top:hover { background: #ff5773; transform: scale(1.08); }
+  .back-top.show { display: block; }
+
+  /* ===== MODAL PLAYER ===== */
+  .modal {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,.94);
+    z-index: 999; justify-content: center; align-items: center;
+    flex-direction: column; padding: 20px;
+  }
+  .modal.active { display: flex; }
+  .modal .player-wrap { position: relative; width: 100%; max-width: 900px; }
+  .modal video {
+    width: 100%; aspect-ratio: 16/9; background: #000;
+    border-radius: 10px; display: block;
+  }
+
+  /* Setas de troca de canal no player */
+  .nav-canal {
+    position: absolute; top: 50%; transform: translateY(-50%);
+    width: 52px; height: 52px; border-radius: 50%;
+    background: rgba(15,15,19,.7); border: 2px solid rgba(233,69,96,.6);
+    color: #fff; font-size: 1.5rem; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: .2s; z-index: 5; user-select: none;
+  }
+  .nav-canal:hover { background: #e94560; border-color: #e94560; transform: translateY(-50%) scale(1.1); }
+  .nav-canal:disabled { opacity: .25; cursor: not-allowed; }
+  .nav-canal.up { left: -60px; }
+  .nav-canal.down { right: -60px; }
+
+  .canal-info {
+    margin-top: 14px; display: flex; align-items: center; gap: 10px;
+    justify-content: center; flex-wrap: wrap;
+  }
+  .canal-info .num-badge {
+    background: #e94560; color: #fff; font-weight: bold;
+    padding: 3px 10px; border-radius: 20px; font-size: .85rem;
+  }
+  .canal-info .title { font-size: 1.1rem; color: #e94560; font-weight: bold; }
+  .canal-info .hint {
+    font-size: .75rem; color: #666; width: 100%; text-align: center; margin-top: 4px;
+  }
+
+  .modal .close {
+    position: absolute; top: 20px; right: 30px; font-size: 2.2rem;
+    color: #fff; cursor: pointer; background: none; border: none; z-index: 10;
+  }
+  .modal .link {
+    margin-top: 10px; font-size: .8rem; color: #888;
+    word-break: break-all; max-width: 900px; text-align: center;
+  }
+
+  /* ===== MODAL RENOMEAR ===== */
+  .rename-modal {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,.85);
+    z-index: 1000; justify-content: center; align-items: center; padding: 20px;
+  }
+  .rename-modal.active { display: flex; }
+  .rename-box {
+    background: #1c1c28; border-radius: 12px; padding: 24px;
+    width: 100%; max-width: 400px; border: 1px solid #2a2a3a; text-align: center;
+  }
+  .rename-box h3 { color: #e94560; margin-bottom: 16px; font-size: 1.1rem; }
+  .rename-box input {
+    width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #333;
+    background: #0f0f13; color: #fff; font-size: 1rem; outline: none;
+    margin-bottom: 16px; text-align: center;
+  }
+  .rename-box input:focus { border-color: #e94560; }
+  .rename-box .btns { display: flex; gap: 10px; }
+  .rename-box .btns button {
+    flex: 1; padding: 10px; border: none; border-radius: 8px;
+    font-weight: bold; cursor: pointer; transition: .2s; font-size: .95rem;
+  }
+  .rename-box .save-btn { background: #e94560; color: #fff; }
+  .rename-box .save-btn:hover { background: #ff5773; }
+  .rename-box .cancel-btn { background: #2a2a3a; color: #ccc; }
+  .rename-box .cancel-btn:hover { background: #3a3a4a; }
+  .rename-box .reset-btn {
+    display: block; width: 100%; margin-top: 10px; padding: 8px;
+    background: transparent; border: 1px solid #444; color: #888;
+    border-radius: 8px; cursor: pointer; font-size: .85rem;
+  }
+  .rename-box .reset-btn:hover { color: #e94560; border-color: #e94560; }
+
+  /* ===== RESPONSIVO ===== */
+  @media (max-width: 900px) {
+    .sidebar { display: none; }
+    .topbar h1 { font-size: 1rem; }
+    .nav-canal.up { left: 8px; }
+    .nav-canal.down { right: 8px; }
+    .nav-canal { width: 44px; height: 44px; font-size: 1.2rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- BARRA SUPERIOR -->
+<div class="topbar">
+  <h1>📺 EITV Play</h1>
+  <div class="search-box">
+    <input type="number" id="search" placeholder="Ir para canal (1-9999)..." min="1" max="9999">
+    <button onclick="buscar()">Buscar</button>
+  </div>
+</div>
+
+<!-- BARRA DE FAIXAS -->
+<div class="nav-faixas" id="navFaixas"></div>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <h3>Navegação rápida</h3>
+    <div id="sidebarLinks"></div>
+  </aside>
+
+  <main class="main">
+    <div class="stats" id="stats"></div>
+    <div class="grid" id="grid"></div>
+
+    <div class="paginacao" id="paginacao">
+      <button id="btnPrimeira" onclick="irParaPagina(1)">« Primeira</button>
+      <button id="btnAnterior" onclick="paginaAnterior()">‹ Anterior</button>
+      <span class="pagina-info">Página <input type="number" id="inputPagina" min="1" onchange="irParaPagina(parseInt(this.value))"> de <span id="totalPaginas"></span></span>
+      <button id="btnProxima" onclick="proximaPagina()">Próxima ›</button>
+      <button id="btnUltima" onclick="irParaPagina(totalPaginas)">Última »</button>
+    </div>
+  </main>
+</div>
+
+<button class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<!-- MODAL PLAYER -->
+<div class="modal" id="modal">
+  <button class="close" onclick="fecharPlayer()">&times;</button>
+  <div class="player-wrap">
+    <button class="nav-canal up" id="btnCanalUp" onclick="canalAnterior()" title="Canal anterior (↑)">▲</button>
+    <video id="video" controls autoplay playsinline></video>
+    <button class="nav-canal down" id="btnCanalDown" onclick="canalProximo()" title="Próximo canal (↓)">▼</button>
+  </div>
+  <div class="canal-info">
+    <span class="num-badge" id="modalNum"></span>
+    <span class="title" id="modalTitle"></span>
+    <span class="hint">Use ↑ / ↓ para trocar de canal • ESC para fechar</span>
+  </div>
+  <div class="link" id="modalLink"></div>
+</div>
+
+<!-- MODAL RENOMEAR -->
+<div class="rename-modal" id="renameModal">
+  <div class="rename-box">
+    <h3>✏️ Renomear Canal</h3>
+    <input type="text" id="renameInput" maxlength="40" placeholder="Novo nome do canal...">
+    <div class="btns">
+      <button class="cancel-btn" onclick="fecharRename()">Cancelar</button>
+      <button class="save-btn" onclick="salvarNome()">Salvar</button>
+    </div>
+    <button class="reset-btn" onclick="resetarNome()">Restaurar nome padrão</button>
+  </div>
+</div>
+
+<script>
+  const TOKEN = "jzFQQe9OVYP1ycd5Cqe0Av7tzx6QRtgJ";
+  const BASE = "https://eitvplay.appmembers.com.br/event";
+  const TOTAL = 9999;
+  const POR_PAGINA = 60;
+  const FAIXA = 100;
+  const STORAGE_KEY = "eitv_custom_names";
+
+  const totalPaginas = Math.ceil(TOTAL / POR_PAGINA);
+
+  let paginaAtual = 1;
+  let hls = null;
+  let canalAtualRename = null;
+  let canalAtualPlayer = null; // número do canal aberto no player
+
+  // ---- NOMES CUSTOMIZADOS ----
+  function carregarNomes() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }
+    catch { return {}; }
+  }
+  function salvarNomes(n) { localStorage.setItem(STORAGE_KEY, JSON.stringify(n)); }
+  let nomesCustom = carregarNomes();
+  function getNome(num) { return nomesCustom[num] || `Canal ${num}`; }
+
+  // ---- NAV FAIXAS ----
+  function montarNavFaixas() {
+    const nav = document.getElementById("navFaixas");
+    const totalFaixas = Math.ceil(TOTAL / FAIXA);
+    for (let f = 0; f < totalFaixas; f++) {
+      const inicio = f * FAIXA + 1;
+      const fim = Math.min((f + 1) * FAIXA, TOTAL);
+      const btn = document.createElement("button");
+      btn.className = "faixa-btn";
+      btn.dataset.faixa = f;
+      btn.textContent = `${inicio}–${fim}`;
+      btn.onclick = () => irParaPagina(Math.floor((inicio - 1) / POR_PAGINA) + 1);
+      nav.appendChild(btn);
+    }
+  }
+  function atualizarNavFaixas() {
+    const paginaInicio = (paginaAtual - 1) * POR_PAGINA + 1;
+    const faixaAtual = Math.floor((paginaInicio - 1) / FAIXA);
+    document.querySelectorAll(".faixa-btn").forEach(btn =>
+      btn.classList.toggle("active", parseInt(btn.dataset.faixa) === faixaAtual)
+    );
+  }
+
+  // ---- SIDEBAR ----
+  function montarSidebar() {
+    const cont = document.getElementById("sidebarLinks");
+    const totalFaixas = Math.ceil(TOTAL / FAIXA);
+    for (let f = 0; f < totalFaixas; f++) {
+      const inicio = f * FAIXA + 1;
+      const fim = Math.min((f + 1) * FAIXA, TOTAL);
+      const a = document.createElement("a");
+      a.href = "#";
+      a.dataset.faixa = f;
+      a.textContent = `📺 ${inicio} – ${fim}`;
+      a.onclick = (e) => {
+        e.preventDefault();
+        irParaPagina(Math.floor((inicio - 1) / POR_PAGINA) + 1);
+      };
+      cont.appendChild(a);
+    }
+  }
+  function atualizarSidebar() {
+    const paginaInicio = (paginaAtual - 1) * POR_PAGINA + 1;
+    const faixaAtual = Math.floor((paginaInicio - 1) / FAIXA);
+    document.querySelectorAll("#sidebarLinks a").forEach(a =>
+      a.classList.toggle("active", parseInt(a.dataset.faixa) === faixaAtual)
+    );
+  }
+
+  // ---- RENDER ----
+  function renderizarPagina(pagina) {
+    paginaAtual = Math.max(1, Math.min(pagina, totalPaginas));
+    const grid = document.getElementById("grid");
+    grid.innerHTML = "";
+    const inicio = (paginaAtual - 1) * POR_PAGINA + 1;
+    const fim = Math.min(inicio + POR_PAGINA - 1, TOTAL);
+    for (let num = inicio; num <= fim; num++) grid.appendChild(criarCard(num));
+
+    document.getElementById("stats").textContent =
+      `Mostrando canais ${inicio}–${fim} de ${TOTAL} (Página ${paginaAtual} de ${totalPaginas})`;
+
+    document.getElementById("inputPagina").value = paginaAtual;
+    document.getElementById("inputPagina").max = totalPaginas;
+    document.getElementById("totalPaginas").textContent = totalPaginas;
+    document.getElementById("btnPrimeira").disabled = paginaAtual === 1;
+    document.getElementById("btnAnterior").disabled = paginaAtual === 1;
+    document.getElementById("btnProxima").disabled = paginaAtual === totalPaginas;
+    document.getElementById("btnUltima").disabled = paginaAtual === totalPaginas;
+
+    atualizarNavFaixas();
+    atualizarSidebar();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function criarCard(num) {
+    const a = document.createElement("a");
+    a.className = "card";
+    a.href = "#";
+    a.dataset.num = num;
+    a.onclick = (e) => {
+      if (e.target.classList.contains("rename-btn")) return;
+      e.preventDefault();
+      abrirPlayer(num);
+    };
+    const nome = getNome(num);
+    const temCustom = !!nomesCustom[num];
+    a.innerHTML = `
+      <button class="rename-btn" title="Renomear">✏️</button>
+      <div class="num">${num}</div>
+      <div class="label ${temCustom ? 'custom-name' : ''}">${nome}</div>
+    `;
+    a.querySelector(".rename-btn").onclick = (e) => {
+      e.stopPropagation();
+      abrirRename(num);
+    };
+    return a;
+  }
+
+  function atualizarCard(num) {
+    const card = document.querySelector(`.card[data-num="${num}"]`);
+    if (!card) return;
+    const nome = getNome(num);
+    const temCustom = !!nomesCustom[num];
+    const label = card.querySelector(".label");
+    label.textContent = nome;
+    label.className = "label" + (temCustom ? " custom-name" : "");
+  }
+
+  // ---- PAGINAÇÃO ----
+  function irParaPagina(p) { if (!isNaN(p)) renderizarPagina(p); }
+  function proximaPagina() { if (paginaAtual < totalPaginas) renderizarPagina(paginaAtual + 1); }
+  function paginaAnterior() { if (paginaAtual > 1) renderizarPagina(paginaAtual - 1); }
+
+  // ---- BUSCA ----
+  function buscar() {
+    const val = parseInt(document.getElementById("search").value);
+    if (!val || val < 1 || val > TOTAL) { alert("Digite um número entre 1 e 9999"); return; }
+    abrirPlayer(val);
+  }
+
+  // ---- PLAYER ----
+  function abrirPlayer(num) {
+    canalAtualPlayer = num;
+    carregarCanal(num);
+    document.getElementById("modal").classList.add("active");
+  }
+
+  function carregarCanal(num) {
+    const url = `${BASE}${num}/index.m3u8?token=${TOKEN}`;
+    const video = document.getElementById("video");
+
+    document.getElementById("modalNum").textContent = `#${num}`;
+    document.getElementById("modalTitle").textContent = getNome(num);
+    document.getElementById("modalLink").textContent = url;
+
+    // Botões de navegação ↑ / ↓
+    document.getElementById("btnCanalUp").disabled = num <= 1;
+    document.getElementById("btnCanalDown").disabled = num >= TOTAL;
+
+    if (hls) { hls.destroy(); hls = null; }
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+
+    if (Hls.isSupported()) {
+      hls = new Hls({ enableWorker: true, lowLatencyMode: true, backBufferLength: 30 });
+      hls.loadSource(url);
+      hls.attachMedia(video);
+      hls.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(() => {}));
+      hls.on(Hls.Events.ERROR, (event, data) => {
+        if (data.fatal) {
+          switch (data.type) {
+            case Hls.ErrorTypes.NETWORK_ERROR: hls.startLoad(); break;
+            case Hls.ErrorTypes.MEDIA_ERROR: hls.recoverMediaError(); break;
+            default:
+              document.getElementById("modalTitle").textContent =
+                `${getNome(num)} — ❌ Erro ao carregar`;
+              break;
+          }
+        }
+      });
+    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+      video.src = url;
+      video.play().catch(() => {});
+    } else {
+      document.getElementById("modalTitle").textContent =
+        `${getNome(num)} — ❌ Navegador sem suporte a HLS`;
+    }
+
+    // Atualiza o player com o canal atual
+    canalAtualPlayer = num;
+
+    // Sincroniza a página do grid com o canal atual
+    const paginaDoCanal = Math.floor((num - 1) / POR_PAGINA) + 1;
+    if (paginaDoCanal !== paginaAtual) renderizarPagina(paginaDoCanal);
+  }
+
+  // ---- TROCA DE CANAL ↑ / ↓ ----
+  function canalProximo() {
+    if (canalAtualPlayer == null) return;
+    if (canalAtualPlayer >= TOTAL) return;
+    carregarCanal(canalAtualPlayer + 1);
+  }
+  function canalAnterior() {
+    if (canalAtualPlayer == null) return;
+    if (canalAtualPlayer <= 1) return;
+    carregarCanal(canalAtualPlayer - 1);
+  }
+
+  function fecharPlayer() {
+    const modal = document.getElementById("modal");
+    const video = document.getElementById("video");
+    if (hls) { hls.destroy(); hls = null; }
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+    modal.classList.remove("active");
+  }
+
+  // ---- RENOMEAR ----
+  function abrirRename(num) {
+    canalAtualRename = num;
+    const input = document.getElementById("renameInput");
+    input.value = nomesCustom[num] || "";
+    input.placeholder = `Canal ${num}`;
+    document.getElementById("renameModal").classList.add("active");
+    setTimeout(() => input.focus(), 100);
+  }
+  function fecharRename() {
+    document.getElementById("renameModal").classList.remove("active");
+    canalAtualRename = null;
+  }
+  function salvarNome() {
+    if (!canalAtualRename) return;
+    const input = document.getElementById("renameInput");
+    const novoNome = input.value.trim();
+    if (novoNome === "") delete nomesCustom[canalAtualRename];
+    else nomesCustom[canalAtualRename] = novoNome;
+    salvarNomes(nomesCustom);
+    atualizarCard(canalAtualRename);
+    if (canalAtualPlayer === canalAtualRename) {
+      document.getElementById("modalTitle").textContent = getNome(canalAtualRename);
+    }
+    fecharRename();
+  }
+  function resetarNome() {
+    if (!canalAtualRename) return;
+    delete nomesCustom[canalAtualRename];
+    salvarNomes(nomesCustom);
+    atualizarCard(canalAtualRename);
+    document.getElementById("renameInput").value = "";
+    fecharRename();
+  }
+
+  // ---- ATALHOS DE TECLADO ----
+  document.addEventListener("keydown", (e) => {
+    const modalAberto = document.getElementById("modal").classList.contains("active");
+    const renameAberto = document.getElementById("renameModal").classList.contains("active");
+    const digitando = document.activeElement.matches("input");
+
+    // Se o modal de renomear estiver aberto, não interfere com setas
+    if (renameAberto) {
+      if (e.key === "Escape") fecharRename();
+      if (e.key === "Enter") salvarNome();
+      return;
+    }
+
+    // Se o player estiver aberto: ↑ / ↓ trocam de canal
+    if (modalAberto) {
+      if (e.key === "ArrowUp") { e.preventDefault(); canalAnterior(); }
+      if (e.key === "ArrowDown") { e.preventDefault(); canalProximo(); }
+      if (e.key === "Escape") fecharPlayer();
+      return;
+    }
+
+    // Fora do player: setas ← → mudam de página (exceto se estiver digitando)
+    if (!digitando) {
+      if (e.key === "ArrowLeft") paginaAnterior();
+      if (e.key === "ArrowRight") proximaPagina();
+    }
+
+    if (e.key === "Enter" && document.activeElement.id === "search") buscar();
+    if (e.key === "Enter" && document.activeElement.id === "inputPagina")
+      irParaPagina(parseInt(document.activeElement.value));
+  });
+
+  window.addEventListener("scroll", () => {
+    document.getElementById("backTop").classList.toggle("show", window.scrollY > 400);
+  });
+
+  // ---- INIT ----
+  montarNavFaixas();
+  montarSidebar();
+  renderizarPagina(1);
+</script>
+
+</body>
+</html>
