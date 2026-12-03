@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ferramentas de Conversão</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: linear-gradient(135deg, #1e1e2f 0%, #2d2d44 100%);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    color: #e0e0e0;
+  }
+  .container {
+    background: #2a2a3d;
+    padding: 30px;
+    border-radius: 16px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+    width: 100%;
+    max-width: 700px;
+    border: 1px solid #3a3a55;
+  }
+
+  /* ---------- Abas ---------- */
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 25px;
+    border-bottom: 1px solid #3a3a55;
+    padding-bottom: 12px;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 12px 16px;
+    border: none;
+    border-radius: 10px 10px 0 0;
+    background: #1e1e2f;
+    color: #9a9ab0;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .tab-btn:hover { background: #33334a; color: #e0e0e0; }
+  .tab-btn.active {
+    background: linear-gradient(135deg, #6c63ff, #8a7dff);
+    color: #fff;
+  }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* ---------- Elementos comuns ---------- */
+  h1 {
+    font-size: 1.5rem;
+    margin-bottom: 8px;
+    color: #fff;
+    text-align: center;
+  }
+  .subtitle {
+    text-align: center;
+    font-size: 0.85rem;
+    color: #9a9ab0;
+    margin-bottom: 25px;
+  }
+  label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 0.9rem;
+    color: #c0c0d0;
+    font-weight: 600;
+  }
+  textarea, input[type="text"] {
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid #444;
+    background: #1e1e2f;
+    color: #e0e0e0;
+    font-family: 'Consolas', monospace;
+    font-size: 0.9rem;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  textarea { min-height: 90px; }
+  textarea:focus, input:focus { border-color: #6c63ff; }
+
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 15px;
+    flex-wrap: wrap;
+  }
+  button {
+    flex: 1;
+    min-width: 140px;
+    padding: 12px 18px;
+    border: none;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.1s, opacity 0.2s, background 0.2s;
+  }
+  button:active { transform: scale(0.98); }
+  .btn-convert {
+    background: linear-gradient(135deg, #6c63ff, #8a7dff);
+    color: #fff;
+  }
+  .btn-convert:hover { opacity: 0.9; }
+  .btn-copy {
+    background: linear-gradient(135deg, #00b894, #00d1a7);
+    color: #fff;
+  }
+  .btn-copy:hover { opacity: 0.9; }
+  .btn-clear {
+    background: #3a3a52;
+    color: #c0c0d0;
+  }
+  .btn-clear:hover { background: #4a4a66; }
+
+  .result-box { margin-top: 20px; }
+  .result-box input {
+    background: #1a1a2b;
+    border-color: #00b894;
+    color: #7dffd1;
+  }
+  .status {
+    margin-top: 10px;
+    text-align: center;
+    font-size: 0.85rem;
+    min-height: 20px;
+    color: #7dffd1;
+  }
+  .status.error { color: #ff6b6b; }
+
+  .example {
+    margin-top: 15px;
+    padding: 10px 14px;
+    background: #1e1e2f;
+    border-left: 3px solid #6c63ff;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    color: #9a9ab0;
+    font-family: 'Consolas', monospace;
+    word-break: break-all;
+  }
+
+  /* ---------- Específico da aba M3U ---------- */
+  .m3u-input {
+    padding: 14px 16px;
+    font-size: 0.95rem;
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    border-color: #3a3a55;
+  }
+  .m3u-input:focus { border-color: #6ee7b7; }
+  .m3u-btn {
+    margin-top: 16px;
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(90deg, #10b981, #3b82f6);
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.15s, opacity 0.2s;
+  }
+  .m3u-btn:hover { transform: translateY(-1px); opacity: 0.95; }
+  .m3u-btn:active { transform: translateY(0); }
+  .m3u-result-box {
+    margin-top: 24px;
+    padding: 16px;
+    background: #1e1e2f;
+    border-radius: 10px;
+    border: 1px solid #3a3a55;
+    display: none;
+  }
+  .m3u-result-box.show { display: block; }
+  .result-label {
+    font-size: 0.8rem;
+    color: #9ca3af;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .result-url {
+    font-family: 'Courier New', monospace;
+    font-size: 0.85rem;
+    color: #6ee7b7;
+    word-break: break-all;
+    background: #252538;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px dashed #3a3a55;
+  }
+  .parts-breakdown {
+    margin-top: 12px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 6px 12px;
+    font-size: 0.8rem;
+  }
+  .parts-breakdown .key { color: #9ca3af; }
+  .parts-breakdown .val {
+    color: #fbbf24;
+    font-family: 'Courier New', monospace;
+    word-break: break-all;
+  }
+  .copy-btn {
+    margin-top: 12px;
+    padding: 10px 16px;
+    border: 1px solid #3b82f6;
+    background: transparent;
+    color: #3b82f6;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 600;
+    transition: all 0.2s;
+    flex: none;
+    min-width: auto;
+  }
+  .copy-btn:hover { background: #3b82f6; color: #fff; }
+  .error {
+    color: #f87171;
+    font-size: 0.85rem;
+    margin-top: 12px;
+    display: none;
+  }
+  .error.show { display: block; }
+  .examples {
+    margin-top: 20px;
+    font-size: 0.75rem;
+    color: #6b7280;
+    line-height: 1.6;
+  }
+  .examples code {
+    color: #9ca3af;
+    background: #1e1e2f;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+  .examples strong { color: #9ca3af; }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Abas -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('tab-github', this)">🔄 GitHub → Pages</button>
+    <button class="tab-btn" onclick="switchTab('tab-m3u', this)">📺 M3U_PLUS</button>
+  </div>
+
+  <!-- ========== ABA 1: GitHub → Pages ========== -->
+  <div id="tab-github" class="tab-content active">
+    <h1>🔄 Conversor GitHub → GitHub Pages</h1>
+    <p class="subtitle">Converta links do tipo <code>/blob/main/</code> para <code>username.github.io</code></p>
+
+    <label for="ghInputUrl">Cole o link do GitHub:</label>
+    <textarea id="ghInputUrl" placeholder="https://github.com/Nicollas77pk/reidoscanais/blob/main/index.html"></textarea>
+
+    <div class="btn-row">
+      <button class="btn-convert" onclick="ghConverter()">🔄 Converter</button>
+      <button class="btn-clear" onclick="ghLimpar()">🧹 Limpar</button>
+    </div>
+
+    <div class="result-box">
+      <label for="ghOutputUrl">Resultado (GitHub Pages):</label>
+      <input type="text" id="ghOutputUrl" readonly placeholder="O resultado aparecerá aqui...">
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-copy" onclick="ghCopiar()">📋 Copiar Resultado</button>
+    </div>
+
+    <div class="status" id="ghStatus"></div>
+
+    <div class="example">
+      <strong>Exemplo:</strong><br>
+      https://github.com/<span style="color:#ffd166">Nicollas77pk</span>/<span style="color:#06d6a0">reidoscanais</span>/blob/main/index.html<br>
+      → https://<span style="color:#ffd166">Nicollas77pk</span>.github.io/<span style="color:#06d6a0">reidoscanais</span>/index.html
+    </div>
+  </div>
+
+  <!-- ========== ABA 2: M3U_PLUS ========== -->
+  <div id="tab-m3u" class="tab-content">
+    <h1>Conversor M3U_PLUS</h1>
+    <p class="subtitle">Converta links de vídeo para URL de playlist M3U_PLUS</p>
+
+    <label for="m3uLinkInput">Cole o link para converter</label>
+    <input type="text" id="m3uLinkInput" class="m3u-input" placeholder="slackewn.click/series/wp2pFbti4dbbhF/gHrpFgbsrb95gF/425762.mp4">
+
+    <button class="m3u-btn" onclick="m3uConverter()">Converter</button>
+    <div class="error" id="m3uError"></div>
+
+    <div class="m3u-result-box" id="m3uResultBox">
+      <div class="result-label">URL M3U_PLUS gerada:</div>
+      <div class="result-url" id="m3uResultUrl"></div>
+
+      <div class="parts-breakdown">
+        <div class="key">Domínio:</div>   <div class="val" id="m3uPDomain"></div>
+        <div class="key">Username:</div>  <div class="val" id="m3uPUser"></div>
+        <div class="key">Password:</div>  <div class="val" id="m3uPPass"></div>
+        <div class="key">Arquivo:</div>   <div class="val" id="m3uPFile"></div>
+      </div>
+
+      <button class="copy-btn" onclick="m3uCopiar()">Copiar URL</button>
+    </div>
+
+    <div class="examples">
+      <strong>Como funciona:</strong><br>
+      Os segmentos <code>movie</code>, <code>series</code> e <code>live</code> são ignorados.<br>
+      A conversão usa as <strong>3 últimas partes</strong> do caminho:<br>
+      <code>[antepenúltima=username] / [penúltima=password] / [última=arquivo]</code>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ============================================================
+   CONTROLE DE ABAS
+   ============================================================ */
+function switchTab(tabId, btn) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById(tabId).classList.add('active');
+  btn.classList.add('active');
+}
+
+/* ============================================================
+   ABA 1 — GITHUB → GITHUB PAGES
+   ============================================================ */
+function ghConverter() {
+  const input = document.getElementById('ghInputUrl').value.trim();
+  const output = document.getElementById('ghOutputUrl');
+  const status = document.getElementById('ghStatus');
+
+  if (!input) {
+    status.textContent = '⚠️ Cole um link do GitHub primeiro.';
+    status.className = 'status error';
+    output.value = '';
+    return;
+  }
+
+  const regex = /^https?:\/\/(?:www\.)?github\.com\/([^\/]+)\/([^\/]+)\/blob\/[^\/]+\/(.+)$/i;
+  const match = input.match(regex);
+
+  if (!match) {
+    status.textContent = '❌ Link inválido. Use o formato: https://github.com/usuario/repo/blob/branch/arquivo';
+    status.className = 'status error';
+    output.value = '';
+    return;
+  }
+
+  const usuario = match[1];
+  const repositorio = match[2];
+  const caminho = match[3];
+
+  output.value = `https://${usuario}.github.io/${repositorio}/${caminho}`;
+  status.textContent = '✅ Convertido com sucesso!';
+  status.className = 'status';
+}
+
+async function ghCopiar() {
+  const output = document.getElementById('ghOutputUrl');
+  const status = document.getElementById('ghStatus');
+
+  if (!output.value) {
+    status.textContent = '⚠️ Nada para copiar. Converta um link primeiro.';
+    status.className = 'status error';
+    return;
+  }
+
+  try {
+    await navigator.clipboard.writeText(output.value);
+    status.textContent = '📋 Copiado para a área de transferência!';
+    status.className = 'status';
+  } catch (err) {
+    output.select();
+    output.setSelectionRange(0, 99999);
+    try {
+      document.execCommand('copy');
+      status.textContent = '📋 Copiado!';
+      status.className = 'status';
+    } catch (e) {
+      status.textContent = '❌ Não foi possível copiar. Selecione e copie manualmente.';
+      status.className = 'status error';
+    }
+  }
+}
+
+function ghLimpar() {
+  document.getElementById('ghInputUrl').value = '';
+  document.getElementById('ghOutputUrl').value = '';
+  document.getElementById('ghStatus').textContent = '';
+  document.getElementById('ghStatus').className = 'status';
+  document.getElementById('ghInputUrl').focus();
+}
+
+/* Auto-converter ao colar e Enter no output */
+document.getElementById('ghInputUrl').addEventListener('paste', () => {
+  setTimeout(ghConverter, 50);
+});
+document.getElementById('ghOutputUrl').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') ghCopiar();
+});
+
+/* ============================================================
+   ABA 2 — M3U_PLUS
+   ============================================================ */
+const M3U_IGNORED = new Set(['movie', 'series', 'live']);
+
+function m3uConverter() {
+  const input = document.getElementById('m3uLinkInput').value.trim();
+  const errorEl = document.getElementById('m3uError');
+  const resultBox = document.getElementById('m3uResultBox');
+
+  errorEl.classList.remove('show');
+  resultBox.classList.remove('show');
+
+  if (!input) {
+    m3uShowError('Por favor, insira um link.');
+    return;
+  }
+
+  let url = input;
+  if (!/^https?:\/\//i.test(url)) url = 'http://' + url;
+
+  try {
+    const parsed = new URL(url);
+    const allParts = parsed.pathname.split('/').filter(Boolean);
+    const filtered = allParts.filter(p => !M3U_IGNORED.has(p.toLowerCase()));
+
+    if (filtered.length < 3) {
+      m3uShowError('Não foi possível extrair username, password e arquivo. Verifique o link.');
+      return;
+    }
+
+    const file     = filtered[filtered.length - 1];
+    const password = filtered[filtered.length - 2];
+    const username = filtered[filtered.length - 3];
+
+    if (!/\.mp4$/i.test(file)) {
+      m3uShowError('O link deve terminar em .mp4 (arquivo não reconhecido).');
+      return;
+    }
+
+    const base = parsed.origin;
+    const finalUrl = `${base}/get.php?username=${encodeURIComponent(username)}&password=${encodeURIComponent(password)}&type=m3u_plus`;
+
+    document.getElementById('m3uResultUrl').textContent = finalUrl;
+    document.getElementById('m3uPDomain').textContent  = parsed.host;
+    document.getElementById('m3uPUser').textContent    = username;
+    document.getElementById('m3uPPass').textContent    = password;
+    document.getElementById('m3uPFile').textContent    = file;
+
+    resultBox.classList.add('show');
+  } catch (e) {
+    m3uShowError('Formato inválido. O link deve seguir o padrão: dominio.com/.../username/password/arquivo.mp4');
+  }
+}
+
+function m3uShowError(msg) {
+  const errorEl = document.getElementById('m3uError');
+  errorEl.textContent = msg;
+  errorEl.classList.add('show');
+}
+
+function m3uCopiar() {
+  const text = document.getElementById('m3uResultUrl').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.querySelector('#m3uResultBox .copy-btn');
+    const original = btn.textContent;
+    btn.textContent = '✓ Copiado!';
+    setTimeout(() => btn.textContent = original, 1500);
+  });
+}
+
+document.getElementById('m3uLinkInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') m3uConverter();
+});
+</script>
+
+</body>
+</html>
