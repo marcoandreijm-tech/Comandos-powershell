@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Análise de Remessa padrão-Useall Agrupado por Rota</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 24px;
+    min-height: 100vh;
+    font-size: 16px;
+  }
+  .container { max-width: 1500px; margin: 0 auto; }
+  h1 {
+    font-size: 2.2rem;
+    margin-bottom: 8px;
+    background: linear-gradient(90deg, #38bdf8, #a78bfa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .subtitle { color: #94a3b8; margin-bottom: 24px; font-size: 1.1rem; }
+
+  .card {
+    background: #1e293b;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+    border: 1px solid #334155;
+  }
+  .card h2 {
+    font-size: 1.4rem;
+    margin-bottom: 14px;
+    color: #f1f5f9;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .upload-area {
+    border: 2px dashed #475569;
+    border-radius: 10px;
+    padding: 32px;
+    text-align: center;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .upload-area:hover { border-color: #38bdf8; background: #1a2537; }
+  .upload-area.dragover { border-color: #38bdf8; background: #1a2537; }
+  .upload-area input { display: none; }
+  .upload-area .icon { font-size: 3rem; margin-bottom: 8px; }
+  .upload-area p { color: #94a3b8; font-size: 1.05rem; }
+
+  .btn-print {
+    background: #38bdf8;
+    color: #0f172a;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 22px;
+    font-size: 1.05rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: all .2s;
+  }
+  .btn-print:hover { background: #7dd3fc; }
+  .btn-print:active { transform: scale(0.97); }
+
+  .toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 1.05rem;
+  }
+  thead { background: #0f172a; }
+  th, td {
+    padding: 12px 13px;
+    text-align: left;
+    border-bottom: 1px solid #334155;
+  }
+  th {
+    font-weight: 600;
+    color: #94a3b8;
+    text-transform: uppercase;
+    font-size: 0.85rem;
+    letter-spacing: .5px;
+    white-space: nowrap;
+  }
+  tbody tr:hover { background: #1a2537; }
+
+  tbody tr.grupo-rota {
+    background: linear-gradient(90deg, #172033, #1e293b);
+    font-weight: 700;
+  }
+  tbody tr.grupo-rota td {
+    padding: 12px 14px;
+    border-bottom: 2px solid #475569;
+    border-top: 2px solid #475569;
+  }
+  .grupo-rota-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .grupo-rota .rota-big {
+    background: #38bdf8;
+    color: #0f172a;
+    padding: 4px 12px;
+    border-radius: 6px;
+    font-family: 'Consolas', monospace;
+    font-size: 1.15rem;
+    font-weight: 800;
+  }
+  .grupo-rota .leit-name {
+    color: #a78bfa;
+    font-size: 1.05rem;
+  }
+  .grupo-rota .qtd-dias {
+    color: #94a3b8;
+    font-size: 0.95rem;
+    font-weight: 500;
+    margin-left: auto;
+  }
+
+  .dia-cell {
+    font-family: 'Consolas', monospace;
+    color: #cbd5e1;
+    font-size: 1rem;
+    white-space: nowrap;
+  }
+  .time-box { font-family: 'Consolas', monospace; font-size: 1.05rem; }
+  .time-start { color: #4ade80; }
+  .time-end { color: #fb7185; }
+  .duration { color: #fbbf24; font-weight: 600; }
+  .jornada-total { color: #a78bfa; font-weight: 700; font-family: 'Consolas', monospace; }
+  .saldo { font-family: 'Consolas', monospace; font-weight: 700; }
+  .saldo-pos { color: #4ade80; }
+  .saldo-neg { color: #fb7185; }
+
+  .flag {
+    display: inline-block;
+    font-size: 0.78rem;
+    padding: 3px 7px;
+    border-radius: 4px;
+    font-weight: 700;
+    margin-left: 5px;
+    text-transform: uppercase;
+    letter-spacing: .3px;
+    white-space: nowrap;
+  }
+  .flag-warn { background: #78350f; color: #fbbf24; }
+  .flag-info { background: #075985; color: #7dd3fc; }
+
+  .error {
+    background: #7f1d1d;
+    color: #fecaca;
+    padding: 12px 16px;
+    border-radius: 8px;
+    margin-bottom: 16px;
+    font-size: 1.05rem;
+  }
+  .hidden { display: none; }
+
+  .filtro-bar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .filtro-bar label { font-size: 1.05rem; color: #94a3b8; }
+  .filtro-bar select,
+  .filtro-bar input[type="date"] {
+    background: #0f172a;
+    color: #e2e8f0;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    padding: 7px 12px;
+    font-size: 1.05rem;
+  }
+
+  /* ===== ESTILOS DE IMPRESSÃO ===== */
+  @media print {
+    @page {
+      size: A4 landscape;
+      margin: 8mm;
+    }
+    body {
+      background: #ffffff;
+      color: #000000;
+      padding: 0;
+      font-size: 10px;
+    }
+    .container { max-width: 100%; }
+    h1 {
+      font-size: 1.2rem;
+      background: none;
+      -webkit-text-fill-color: #000;
+      color: #000;
+      margin-bottom: 4px;
+    }
+    .subtitle { color: #333; margin-bottom: 8px; font-size: 0.75rem; }
+
+    .no-print { display: none !important; }
+
+    .card {
+      background: #ffffff;
+      border: 1px solid #999;
+      padding: 8px;
+      margin-bottom: 0;
+      border-radius: 0;
+    }
+    table {
+      font-size: 8px;
+      width: 100%;
+    }
+    th, td {
+      padding: 3px 4px;
+      border-bottom: 1px solid #bbb;
+    }
+    thead { background: #f0f0f0; }
+    th { color: #000; font-size: 7px; }
+    tbody tr:hover { background: transparent; }
+
+    tbody tr.grupo-rota { background: #e5e5e5; }
+    tbody tr.grupo-rota td {
+      border-top: 1.5px solid #000;
+      border-bottom: 1.5px solid #000;
+      padding: 4px 6px;
+    }
+    .grupo-rota .rota-big {
+      background: #000; color: #fff; font-size: 9px; padding: 1px 6px;
+    }
+    .grupo-rota .leit-name { color: #000; font-size: 8.5px; }
+    .grupo-rota .qtd-dias { color: #333; font-size: 7.5px; }
+
+    .dia-cell { color: #000; font-size: 8px; }
+    .time-box { font-size: 8.5px; }
+    .time-start { color: #000; }
+    .time-end { color: #000; }
+    .duration { color: #000; }
+    .jornada-total { color: #000; }
+    .saldo { color: #000; }
+
+    .flag { font-size: 6px; padding: 1px 3px; margin-left: 3px; }
+    .flag-warn { background: #000; color: #fff; }
+    .flag-info { background: #555; color: #fff; }
+
+    tbody tr.grupo-rota { page-break-after: avoid; break-after: avoid; }
+    tbody tr { page-break-inside: avoid; break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Análise de Remessa padrão-Useall</h1>
+  <p class="subtitle">Cada <strong>rota</strong> agrupa todos os seus dias, mostrando início/fim de manhã e tarde por data.</p>
+
+  <div class="card no-print">
+    <div class="upload-area" id="uploadArea">
+      <div class="icon">📁</div>
+      <p><strong>Clique aqui</strong> ou arraste o arquivo Análise de Remessa-Padrão<code>.csv</code></p>
+      <input type="file" id="fileInput" accept=".csv">
+    </div>
+  </div>
+
+  <div id="errorBox" class="error hidden"></div>
+
+  <div id="results" class="hidden">
+    <div class="card">
+      <div class="toolbar no-print">
+        <div class="filtro-bar">
+          <label>Filtrar leiturista:</label>
+          <select id="filtroLeiturista"><option value="">Todos</option></select>
+          <label>Filtrar rota:</label>
+          <select id="filtroRota"><option value="">Todas</option></select>
+          <label>Filtrar dia:</label>
+          <input type="date" id="filtroDia">
+          <button class="btn-print" id="btnLimparDia" title="Limpar filtro de dia">✖</button>
+        </div>
+        <button class="btn-print" id="btnPrint">🖨️ Imprimir</button>
+      </div>
+      <table id="resultsTable">
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Início Manhã</th>
+            <th>Fim Manhã</th>
+            <th>Início Tarde</th>
+            <th>Fim Tarde</th>
+            <th>Dur. Manhã</th>
+            <th>Dur. Tarde</th>
+            <th>Jornada Total</th>
+            <th>Saldo</th>
+            <th>Leituras</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+const ROTA_LEITURISTA = {
+  10: 'Marcio', 11: 'Marcio', 12: 'Marcio', 13: 'Marcio',
+  20: 'Pingo', 21: 'Pingo', 22: 'Pingo', 33: 'Pingo',
+  30: 'Luis Antonio', 31: 'Luis Antonio', 32: 'Luis Antonio',
+  40: 'Leonardo', 41: 'Leonardo', 42: 'Leonardo',
+  50: 'Cristiano', 51: 'Cristiano', 52: 'Cristiano',
+  60: 'Luis Fernando', 61: 'Luis Fernando', 62: 'Luis Fernando', 63: 'Luis Fernando'
+};
+const ORDEM_LEITURISTAS = ['Marcio','Pingo','Luis Antonio','Leonardo','Cristiano','Luis Fernando'];
+
+const T_INI_MANHA = 7*60 + 30;
+const T_FIM_MANHA = 11*60 + 30;
+const T_INI_TARDE = 13*60;
+const T_FIM_TARDE = 17*60 + 26;
+const T_MEIO_DIA  = 12*60;
+
+const JORNADA_PADRAO = (T_FIM_MANHA - T_INI_MANHA) + (T_FIM_TARDE - T_INI_TARDE);
+
+const uploadArea = document.getElementById('uploadArea');
+const fileInput = document.getElementById('fileInput');
+const errorBox = document.getElementById('errorBox');
+const results = document.getElementById('results');
+const filtroLeiturista = document.getElementById('filtroLeiturista');
+const filtroRota = document.getElementById('filtroRota');
+const filtroDia = document.getElementById('filtroDia');
+const btnLimparDia = document.getElementById('btnLimparDia');
+const btnPrint = document.getElementById('btnPrint');
+
+let DADOS = [];
+
+uploadArea.addEventListener('click', () => fileInput.click());
+uploadArea.addEventListener('dragover', e => { e.preventDefault(); uploadArea.classList.add('dragover'); });
+uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('dragover'));
+uploadArea.addEventListener('drop', e => {
+  e.preventDefault(); uploadArea.classList.remove('dragover');
+  if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', e => {
+  if (e.target.files.length) handleFile(e.target.files[0]);
+});
+filtroLeiturista.addEventListener('change', renderTabela);
+filtroRota.addEventListener('change', renderTabela);
+filtroDia.addEventListener('change', renderTabela);
+btnLimparDia.addEventListener('click', () => { filtroDia.value = ''; renderTabela(); });
+btnPrint.addEventListener('click', () => window.print());
+
+function showError(msg) {
+  errorBox.textContent = '❌ ' + msg;
+  errorBox.classList.remove('hidden');
+  results.classList.add('hidden');
+}
+
+function parseCSV(text) {
+  const firstLine = text.split(/\r?\n/)[0];
+  const sep = firstLine.includes(';') ? ';' : ',';
+  const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
+  if (lines.length < 2) throw new Error('CSV sem dados.');
+  const headers = lines[0].split(sep).map(h => h.trim().replace(/^"|"$/g, ''));
+  const rows = [];
+  for (let i = 1; i < lines.length; i++) {
+    const cols = splitCSVLine(lines[i], sep);
+    if (cols.length < 2) continue;
+    const obj = {};
+    headers.forEach((h, idx) => obj[h] = (cols[idx] ?? '').trim().replace(/^"|"$/g, ''));
+    rows.push(obj);
+  }
+  return { headers, rows };
+}
+
+function splitCSVLine(line, sep) {
+  const out = []; let cur = '', inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (c === '"') {
+      if (inQ && line[i+1] === '"') { cur += '"'; i++; }
+      else inQ = !inQ;
+    } else if (c === sep && !inQ) { out.push(cur); cur = ''; }
+    else cur += c;
+  }
+  out.push(cur);
+  return out;
+}
+
+function parseDate(str) {
+  if (!str) return null;
+  let s = str.trim().replace(/^"|"$/g, '');
+  if (s.includes('T')) { const d = new Date(s); if (!isNaN(d)) return d; }
+  let m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})[ T]?(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  if (m) return new Date(+m[3], +m[2]-1, +m[1], +m[4], +m[5], +(m[6]||0));
+  m = s.match(/^(\d{4})-(\d{2})-(\d{2})[ T]?(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+  if (m) return new Date(+m[1], +m[2]-1, +m[3], +m[4], +m[5], +(m[6]||0));
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (m) return new Date(+m[3], +m[2]-1, +m[1]);
+  m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (m) return new Date(+m[1], +m[2]-1, +m[3]);
+  const d = new Date(s);
+  return isNaN(d) ? null : d;
+}
+
+function fmtTime(d) {
+  if (!d) return '--:--:--';
+  return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')}`;
+}
+function fmtDur(min) {
+  if (min == null || isNaN(min)) return '--';
+  const sinal = min < 0 ? '-' : '';
+  const abs = Math.abs(Math.round(min));
+  const h = Math.floor(abs/60), m = abs%60;
+  return `${sinal}${h}h ${String(m).padStart(2,'0')}min`;
+}
+function minDoDia(d) { return d.getHours()*60 + d.getMinutes(); }
+function diaKey(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function fmtDiaBR(diaKey) {
+  const [y,m,d] = diaKey.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+function handleFile(file) {
+  errorBox.classList.add('hidden');
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const { headers, rows } = parseCSV(e.target.result);
+      const colIdRota = headers.find(h => /idrota|id_rota|rota/i.test(h));
+      const colData   = headers.find(h => /data_leitura|data_?leitura|datahora|data/i.test(h));
+      if (!colIdRota) throw new Error('Coluna IDROTA não encontrada.');
+      if (!colData)   throw new Error('Coluna data_leitura não encontrada.');
+
+      const grupos = {};
+      rows.forEach(r => {
+        const idRota = parseInt((r[colIdRota]||'').trim(), 10);
+        const leit = ROTA_LEITURISTA[idRota];
+        const data = parseDate(r[colData]);
+        if (!leit || !data) return;
+
+        const chave = `${idRota}|${diaKey(data)}`;
+        if (!grupos[chave]) {
+          grupos[chave] = { idRota, leiturista: leit, dia: diaKey(data), manha: [], tarde: [], total: 0 };
+        }
+        const g = grupos[chave];
+        g.total++;
+        if (minDoDia(data) < T_MEIO_DIA) g.manha.push(data);
+        else g.tarde.push(data);
+      });
+
+      if (Object.keys(grupos).length === 0)
+        throw new Error('Nenhum registro válido encontrado.');
+
+      DADOS = Object.values(grupos).map(g => {
+        const sm = [...g.manha].sort((a,b)=>a-b);
+        const st = [...g.tarde].sort((a,b)=>a-b);
+        const inicioManha = sm[0] || null;
+        const fimManha    = sm[sm.length-1] || null;
+        const inicioTarde = st[0] || null;
+        const fimTarde    = st[st.length-1] || null;
+
+        const durManha = (inicioManha && fimManha) ? (fimManha - inicioManha)/60000 : null;
+        const durTarde = (inicioTarde && fimTarde) ? (fimTarde - inicioTarde)/60000 : null;
+
+        let jornadaTotal = null;
+        if (durManha != null || durTarde != null) {
+          jornadaTotal = (durManha || 0) + (durTarde || 0);
+        }
+        const saldo = jornadaTotal != null ? jornadaTotal - JORNADA_PADRAO : null;
+
+        return {
+          idRota: g.idRota,
+          leiturista: g.leiturista,
+          dia: g.dia,
+          inicioManha, fimManha, inicioTarde, fimTarde,
+          durManha, durTarde,
+          jornadaTotal, saldo,
+          total: g.total,
+          alertas: {
+            iniManhaApos0730: inicioManha && minDoDia(inicioManha) > T_INI_MANHA,
+            fimManhaAntes1130: fimManha && minDoDia(fimManha) < T_FIM_MANHA,
+            iniTardeApos1300: inicioTarde && minDoDia(inicioTarde) > T_INI_TARDE,
+            fimTardeAntes1726: fimTarde && minDoDia(fimTarde) < T_FIM_TARDE
+          }
+        };
+      });
+
+      filtroLeiturista.innerHTML = '<option value="">Todos</option>' +
+        ORDEM_LEITURISTAS.map(n => `<option value="${n}">${n}</option>`).join('');
+      const rotasUnicas = [...new Set(DADOS.map(d => d.idRota))].sort((a,b)=>a-b);
+      filtroRota.innerHTML = '<option value="">Todas</option>' +
+        rotasUnicas.map(r => `<option value="${r}">R${r}</option>`).join('');
+
+      renderTabela();
+      results.classList.remove('hidden');
+    } catch (err) { showError(err.message); }
+  };
+  reader.onerror = () => showError('Erro ao ler o arquivo.');
+  reader.readAsText(file, 'UTF-8');
+}
+
+function renderTabela() {
+  const fLeit = filtroLeiturista.value;
+  const fRota = filtroRota.value;
+  const fDia  = filtroDia.value; // formato yyyy-mm-dd
+  const tb = document.querySelector('#resultsTable tbody');
+  tb.innerHTML = '';
+
+  const filtrados = DADOS.filter(d =>
+    (!fLeit || d.leiturista === fLeit) &&
+    (!fRota || String(d.idRota) === fRota) &&
+    (!fDia  || d.dia === fDia)
+  );
+
+  const porRota = {};
+  filtrados.forEach(d => {
+    if (!porRota[d.idRota]) porRota[d.idRota] = [];
+    porRota[d.idRota].push(d);
+  });
+
+  const rotasOrdenadas = Object.keys(porRota).map(Number).sort((a,b)=>a-b);
+
+  rotasOrdenadas.forEach(idRota => {
+    const itens = porRota[idRota].sort((a,b) => a.dia.localeCompare(b.dia));
+    const leiturista = itens[0].leiturista;
+
+    const trGrupo = document.createElement('tr');
+    trGrupo.className = 'grupo-rota';
+    trGrupo.innerHTML = `
+      <td colspan="10">
+        <div class="grupo-rota-info">
+          <span class="rota-big">ROTA ${idRota}</span>
+          <span class="leit-name">👤 ${leiturista}</span>
+          <span class="qtd-dias">${itens.length} dia(s) analisado(s)</span>
+        </div>
+      </td>`;
+    tb.appendChild(trGrupo);
+
+    itens.forEach(r => {
+      const a = r.alertas;
+      const saldoCls = r.saldo == null ? '' : (r.saldo >= 0 ? 'saldo-pos' : 'saldo-neg');
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="dia-cell">📅 ${fmtDiaBR(r.dia)}</td>
+        <td class="time-box">
+          <span class="time-start">${fmtTime(r.inicioManha)}</span>
+          ${a.iniManhaApos0730 ? '<span class="flag flag-warn">após 07:30</span>' : ''}
+        </td>
+        <td class="time-box">
+          <span class="time-end">${fmtTime(r.fimManha)}</span>
+          ${a.fimManhaAntes1130 ? '<span class="flag flag-warn">antes 11:30</span>' : ''}
+        </td>
+        <td class="time-box">
+          <span class="time-start">${fmtTime(r.inicioTarde)}</span>
+          ${a.iniTardeApos1300 ? '<span class="flag flag-info">após 13:00</span>' : ''}
+        </td>
+        <td class="time-box">
+          <span class="time-end">${fmtTime(r.fimTarde)}</span>
+          ${a.fimTardeAntes1726 ? '<span class="flag flag-info">antes 17:26</span>' : ''}
+        </td>
+        <td class="duration">${fmtDur(r.durManha)}</td>
+        <td class="duration">${fmtDur(r.durTarde)}</td>
+        <td class="jornada-total">${r.jornadaTotal != null ? fmtDur(r.jornadaTotal) : '--'}</td>
+        <td class="saldo ${saldoCls}">${r.saldo != null ? fmtDur(r.saldo) : '--'}</td>
+        <td>${r.total}</td>
+      `;
+      tb.appendChild(tr);
+    });
+  });
+
+  if (rotasOrdenadas.length === 0) {
+    tb.innerHTML = '<tr><td colspan="10" style="text-align:center;color:#94a3b8;padding:20px">Nenhum registro para o filtro selecionado.</td></tr>';
+  }
+}
+</script>
+</body>
+</html>
